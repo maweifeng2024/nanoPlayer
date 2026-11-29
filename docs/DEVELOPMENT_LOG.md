@@ -174,3 +174,9 @@
 - 已清理 30 个忽略路径，清理前占用合计约 29.23 GiB。包括 16 份旧版安装包或应用归档、Rust/Tauri target、Android Gradle 构建和缓存、前端及网站生成目录、TypeScript 增量缓存和 Kotlin 错误日志。另移除空的预览目录。
 - 已保留 0.1.43 的 Android b1044 APK、iOS b25 真机和模拟器归档，以及本地校验、签名报告和测试证据。历史状态记录中的旧版安装包路径仅供查阅，包体已清理。
 - 已逐项检查清理目标受 Git 忽略且不含受跟踪文件，清理后目标均不存在。当前 APK 的 SHA-256 校验通过，两份 iOS 归档的 Info.plist 仍存在。此次仅清理本地输出，未重建、执行功能回归或发布。下次构建会重新生成缓存。
+
+## 2026-11-29 19:14（Australia/Melbourne，UTC+11:00）— iPhone 安装 nanoPlayer 并刷新开发签名
+
+- 使用与远端 main 一致的 d04a812 运行 `pnpm ios:build:debug`，前端类型检查和打包、arm64 真机归档均成功。沿用应用版本 0.1.43 / build 25。归档位于 `src-tauri/gen/apple/build/nanoplayer_iOS.xcarchive`。
+- 归档内嵌的 Apple 开发描述文件于 2026-11-29 19:12:37 签发，至 2026-12-06 19:12:37 有效（墨尔本时间），覆盖目标 iPhone 15 Plus。严格验签通过，主可执行文件 SHA-256 为 `957c4353aba7bb55a040abb031493b5880aedb313a3db2f09c432c4cbc2d5072`。
+- 首次安装发生 CoreDevice 连接中断，重试覆盖安装成功。设备回读确认 nanoPlayer 0.1.43 / build 25，CoreDevice 启动命令成功。此次为本地真机安装和启动冒烟验证，未执行应用内功能回归或公开发布。
