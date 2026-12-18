@@ -1,9 +1,9 @@
 {
-  "version": "0.1.43",
+  "version": "0.1.44",
   "available": true,
-  "publishedAt": "2026-11-21",
-  "releaseUrl": "https://github.com/maweifeng2024/nanoPlayer/releases/tag/v0.1.43",
-  "checksumsUrl": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.43/SHA256SUMS.txt",
+  "publishedAt": "2026-12-18",
+  "releaseUrl": "https://github.com/maweifeng2024/nanoPlayer/releases/tag/v0.1.44",
+  "checksumsUrl": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.44/SHA256SUMS.txt",
   "signed": false,
   "platforms": {
     "macos": [
@@ -11,69 +11,69 @@
         "name": "nanoPlayer.app.tar.gz",
         "architecture": "platform-default",
         "format": "app archive",
-        "url": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.43/nanoPlayer.app.tar.gz",
-        "sha256": "863b5305410c581cd65e6c090e8419ed853b1c4eeb6c0f3d24f5a6bf16dac9cf",
-        "size": 17877443
+        "url": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.44/nanoPlayer.app.tar.gz",
+        "sha256": "395288b4d9ef16abf6f9653ed9cdeae2c9124e2ed5f40c14369a9475f45f265b",
+        "size": 17879195
       },
       {
-        "name": "nanoPlayer_0.1.43_universal.dmg",
+        "name": "nanoPlayer_0.1.44_universal.dmg",
         "architecture": "universal",
         "format": "dmg",
-        "url": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.43/nanoPlayer_0.1.43_universal.dmg",
-        "sha256": "150ce85bdd9c951478692ad43283a63022ad0111d9af5e093431980d33854dcd",
-        "size": 18502809
+        "url": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.44/nanoPlayer_0.1.44_universal.dmg",
+        "sha256": "1b42254862bf89b0ac7273bdf91abcd0c572ba1347439d717bd2bb31d2a265ed",
+        "size": 18504766
       }
     ],
     "windows": [
       {
-        "name": "nanoPlayer_0.1.43_x64-setup.exe",
+        "name": "nanoPlayer_0.1.44_x64-setup.exe",
         "architecture": "x86_64",
         "format": "exe",
-        "url": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.43/nanoPlayer_0.1.43_x64-setup.exe",
-        "sha256": "93bf739b028b16b70e143b3fecf073c92f7eb0511f9c3ae0ab2490d4d7ba9df9",
-        "size": 5944122
+        "url": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.44/nanoPlayer_0.1.44_x64-setup.exe",
+        "sha256": "67fe8073d07295b1d97be91fc06b006c4a7861f536b17a6b27d4a24f8339001f",
+        "size": 5945963
       },
       {
-        "name": "nanoPlayer_0.1.43_x64_en-US.msi",
+        "name": "nanoPlayer_0.1.44_x64_en-US.msi",
         "architecture": "x86_64",
         "format": "msi",
-        "url": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.43/nanoPlayer_0.1.43_x64_en-US.msi",
-        "sha256": "94434669f26448f48fdf6b8ea99d7caf620da7b9a3ba8637f2d8d5a57eabe89b",
+        "url": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.44/nanoPlayer_0.1.44_x64_en-US.msi",
+        "sha256": "b17f0dda5c8f69c183a9d52b812e1792084b2b48c5d19c904f29390587648e44",
         "size": 8146944
       },
       {
-        "name": "nanoPlayer_0.1.43_x64_zh-CN.msi",
+        "name": "nanoPlayer_0.1.44_x64_zh-CN.msi",
         "architecture": "x86_64",
         "format": "msi",
-        "url": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.43/nanoPlayer_0.1.43_x64_zh-CN.msi",
-        "sha256": "8d9d071834891ead8c520bb6a4d0f9df48f1c6452f6b817ca6c5817743aff069",
+        "url": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.44/nanoPlayer_0.1.44_x64_zh-CN.msi",
+        "sha256": "021e8ee9ddaa2304e1a0907a4b0e43eb9befa35fc3f31f7c0b2c08fc609f0de0",
         "size": 8142848
       }
     ],
     "linux": [
       {
-        "name": "nanoPlayer-0.1.43-1.x86_64.rpm",
+        "name": "nanoPlayer-0.1.44-1.x86_64.rpm",
         "architecture": "x86_64",
         "format": "rpm",
-        "url": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.43/nanoPlayer-0.1.43-1.x86_64.rpm",
-        "sha256": "a773abcb6179ce8fb8807bb2f03e456685b743ec03ce1332dbb42ae3d06bb840",
-        "size": 8890235
+        "url": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.44/nanoPlayer-0.1.44-1.x86_64.rpm",
+        "sha256": "005669c20bb7c969742c908083b37b76055560b3f044e8a561388b5ddfbf94a1",
+        "size": 8895390
       },
       {
-        "name": "nanoPlayer_0.1.43_amd64.AppImage",
+        "name": "nanoPlayer_0.1.44_amd64.AppImage",
         "architecture": "x86_64",
         "format": "AppImage",
-        "url": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.43/nanoPlayer_0.1.43_amd64.AppImage",
-        "sha256": "03792ba898e828a6183562498ecf8c024c8940f75ca1897036c4c3e619103b45",
+        "url": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.44/nanoPlayer_0.1.44_amd64.AppImage",
+        "sha256": "59f5dbf52a4767af6e4ef5e84c81276a082bcdc9347a5d097abf2e9aeeeadac3",
         "size": 86788600
       },
       {
-        "name": "nanoPlayer_0.1.43_amd64.deb",
+        "name": "nanoPlayer_0.1.44_amd64.deb",
         "architecture": "x86_64",
         "format": "deb",
-        "url": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.43/nanoPlayer_0.1.43_amd64.deb",
-        "sha256": "5054f90d54e13d9eb64c43181b07999bdd2a0cef5e7f41085cbfb67262394c80",
-        "size": 8886942
+        "url": "https://github.com/maweifeng2024/nanoPlayer/releases/download/v0.1.44/nanoPlayer_0.1.44_amd64.deb",
+        "sha256": "af100c5584c35ba57800f8e5587ab1877b457516def6f76495ac85af6b2d9a9e",
+        "size": 8891626
       }
     ]
   }
