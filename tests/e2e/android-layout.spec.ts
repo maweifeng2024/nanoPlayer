@@ -249,6 +249,32 @@ test.describe("Android touch interactions", () => {
     await expect(cover.locator(":scope > .track-cover")).toHaveCount(0);
   });
 
+  test("long playlist detail resolves tracks and add candidates through ID indexes", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.goto("/");
+    await page.evaluate(async () => {
+      const { useNanoStore } = await import("/src/store.ts");
+      const state = useNanoStore.getState();
+      const base = state.tracks[0];
+      const tracks = Array.from({ length: 1000 }, (_, index) => ({
+        ...base,
+        id: index + 1,
+        title: `Index check ${index + 1}`,
+      }));
+      useNanoStore.setState({
+        tracks,
+        playlists: [{ id: "long-index-check", name: "Long index check", trackIds: tracks.map((track) => track.id) }],
+        selectedPlaylistId: "long-index-check",
+        page: "playlist",
+      });
+    });
+    await expect(page.locator(".playlist-page [data-track-id]").first()).toHaveAttribute("data-track-id","1");
+    await page.getByRole("button", { name: "编辑", exact: true }).click();
+    await expect(page.locator(".playlist-page [data-track-id]").nth(1)).toHaveAttribute("data-track-id","2");
+    await page.getByRole("button", { name: "添加歌曲", exact: true }).click();
+    await expect(page.getByRole("dialog")).toContainText("没有可添加的歌曲");
+  });
+
   for (const width of [390, 600, 1024]) {
     test(`cover and metadata both play, transport fits at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });

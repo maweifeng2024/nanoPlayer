@@ -2,9 +2,23 @@ import { spawn } from 'node:child_process';
 import { createServer as createHttpServer } from 'node:http';
 import { createServer as createViteServer } from 'vite';
 import { createRequire } from 'node:module';
+import { chromium } from '@playwright/test';
+
+const channel = process.env.NANOPLAYER_E2E_CHANNEL;
+if (!process.argv.includes('--list')) {
+  try {
+    const browser = await chromium.launch({ channel });
+    await browser.close();
+  } catch (error) {
+    if (!channel && String(error).includes("Executable doesn't exist")) {
+      console.error('Missing Playwright Chromium. Run: pnpm exec playwright install chromium --only-shell');
+    }
+    throw error;
+  }
+}
 
 const vite = await createViteServer({
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, hmr: false, watch: null },
 });
 const server = createHttpServer(vite.middlewares);
 const require = createRequire(import.meta.url);

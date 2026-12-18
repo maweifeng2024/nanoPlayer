@@ -14,6 +14,7 @@ final class LaunchTests: XCTestCase {
     let folders = app.buttons["本地资料库"].firstMatch
     XCTAssertTrue(folders.waitForExistence(timeout: 5))
     folders.tap()
+    app.buttons["文件管理"].tap()
     XCTAssertTrue(app.buttons["Wi-Fi 传输"].waitForExistence(timeout: 10))
     XCTAssertFalse(app.textFields["搜索一级目录或来源"].exists)
     XCTAssertFalse(app.textFields["全局搜索"].exists)
@@ -21,7 +22,7 @@ final class LaunchTests: XCTestCase {
     XCTAssertTrue(app.buttons["开启 Wi-Fi 传输"].waitForExistence(timeout: 5))
     app.buttons["关闭"].firstMatch.tap()
     XCTAssertFalse(app.buttons["开启 Wi-Fi 传输"].exists)
-    let managed = app.buttons["浏览 nanoPlayer 根目录"]
+    let managed = app.buttons["文件管理"]
     XCTAssertTrue(managed.waitForExistence(timeout: 10))
     managed.tap()
     let create = app.buttons["新建文件夹"]
@@ -44,7 +45,7 @@ final class LaunchTests: XCTestCase {
     app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "收件箱")).firstMatch.tap()
     XCTAssertTrue(more.waitForExistence(timeout: 10))
     more.tap()
-    let remove = app.buttons["删除目录"]
+    let remove = app.buttons["移至回收站"]
     XCTAssertTrue(remove.waitForExistence(timeout: 5))
     remove.tap()
     app.buttons["确认"].tap()
@@ -65,6 +66,7 @@ final class LaunchTests: XCTestCase {
     if navigation.exists && navigation.isHittable { navigation.tap() }
     // Opening the library must load first-level scopes before songs are shown.
     app.buttons["本地资料库"].firstMatch.tap()
+    app.buttons["文件管理"].tap()
     XCTAssertTrue(app.buttons["Wi-Fi 传输"].waitForExistence(timeout: 10))
     XCTAssertFalse(app.textFields["搜索一级目录或来源"].exists)
     XCTAssertFalse(app.textFields["全局搜索"].exists)
@@ -99,6 +101,7 @@ final class LaunchTests: XCTestCase {
     if later.waitForExistence(timeout: 2) { later.tap() }
     if app.buttons["打开导航"].exists && app.buttons["打开导航"].isHittable { app.buttons["打开导航"].tap() }
     app.buttons["本地资料库"].firstMatch.tap()
+    app.buttons["文件管理"].tap()
     app.buttons["Wi-Fi 传输"].tap()
     app.buttons["开启 Wi-Fi 传输"].tap()
     let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -185,11 +188,11 @@ final class LaunchTests: XCTestCase {
     homeShot.name = "ios-home-redesign"; homeShot.lifetime = .keepAlways; add(homeShot)
     if app.buttons["打开导航"].exists && app.buttons["打开导航"].isHittable { app.buttons["打开导航"].tap() }
     app.buttons["本地资料库"].firstMatch.tap()
-    app.buttons["浏览 nanoPlayer 根目录"].tap()
+    app.buttons["文件管理"].tap()
     app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "收件箱")).firstMatch.tap()
     let more = app.buttons["更多操作 \(name)"]
     XCTAssertTrue(more.waitForExistence(timeout: 10))
-    more.tap(); app.buttons["删除目录"].tap(); app.buttons["确认"].tap()
+    more.tap(); app.buttons["移至回收站"].tap(); app.buttons["确认"].tap()
     XCTAssertTrue(more.waitForNonExistence(timeout: 10))
   }
 

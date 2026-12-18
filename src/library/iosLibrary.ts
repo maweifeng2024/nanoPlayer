@@ -26,7 +26,10 @@ export interface IOSEntry {
   directoryCount?: number;
 }
 export interface IOSDirectory { id: string; path: string; name: string; enabled: boolean | null; directOnly?: boolean }
+export interface TrashItem { id: string; name: string; path: string; removedAt?: number; sizeBytes?: number; pending?: boolean }
+const deleted = new Map<string, { item: TrashItem; tree: IOSEntry[] }>();
 export interface IOSLibrary {
+  trash?: TrashItem[];
   managedUri: string; sources: IOSSource[]; directories: IOSDirectory[];
   sourceEnabled: Record<string, boolean>; selectionInitialized?: boolean; revision?: number; trashPaths?: string[];
 }
@@ -70,14 +73,32 @@ export async function iosLibraryCommand<T = FileResults>(action: string, args: R
   const paths = (args.paths ?? []) as string[];
   if (action === "librarySelect") { previewEnabled[String(args.sourceId)] = args.enabled === true; return {} as T; }
   if (action === "librarySources") return {
-    sources: structuredClone(previewSources), managedUri: previewSources[0].uri,
+    trash: Array.from(deleted.values(), value => value.item), sources: structuredClone(previewSources), managedUri: previewSources[0].uri,
     directories: previewEntries.managed.filter((e) => e.directory && !parentPath(e.path)).map((e) => ({ id: e.path, path: e.path, name: e.name, enabled: previewEnabled[e.path] ?? null })),
     sourceEnabled: { ...previewEnabled },
   } as T;
   if (action === "libraryOpened") return { count: 0, names: [] } as T;
+  if (action === "libraryRestore" || action === "libraryPurge") {
+    const record = deleted.get(id);
+    if (!record) throw new Error("回收站记录不存在");
+    if (action === "libraryRestore") {
+      const target = String(args.target ?? parentPath(record.item.path));
+      const files = previewEntries.managed;
+      if (target && !files.some(file => file.directory && file.path === target)) throw new Error("请选择其他恢复位置");
+      const name = uniqueName(record.item.name, files.filter(file => parentPath(file.path) === target).map(file => file.name));
+      const next = target ? target + "/" + name : name;
+      for (const file of record.tree) files.push({ ...file, path: next + file.path.slice(record.item.path.length), name: file.path === record.item.path ? name : file.name });
+    } else if (!args.confirmed) throw new Error("请确认永久删除");
+    deleted.delete(id);
+    return {} as T;
+  }
   if (!source) throw new Error("来源不存在");
   if (["libraryCreate", "libraryMove", "libraryRename", "libraryDeleteEmpty"].includes(action) && id !== "managed") throw new Error("外部来源只读");
-  if (action === "libraryBrowse") return { entries: entries.filter((item) => parentPath(item.path) === relative && (args.kind !== "folders" || item.directory)).map((item) => ({ ...item, indexed: source.indexPaths === null || source.indexPaths.some((path) => insidePath(path, item.path)) })) } as T;
+  if (action === "libraryBrowse") {
+    const items = entries.filter(item => parentPath(item.path) === relative && (!String(args.kind).startsWith("folders") || item.directory));
+    const start = Number(args.cursor ?? 0);
+    return { entries: items.slice(start, start + 100), cursor: items.length > start + 100 ? String(start + 100) : undefined } as T;
+  }
   if (action === "libraryCreate") {
     const raw = String(args.name ?? "").trim();
     if (!raw || /[/\\]/.test(raw) || [".", ".."].includes(raw)) throw new Error("名称无效");
@@ -87,7 +108,13 @@ export async function iosLibraryCommand<T = FileResults>(action: string, args: R
   if (action === "libraryEdit") source.name = uniqueName(String(args.name), previewSources.filter((item) => item.id !== id).map((item) => item.name));
   if (action === "libraryIndex") source.indexPaths = args.indexAll ? null : paths;
   if (action === "libraryTrash") {
+    const folder = entries.find(file => file.path === relative && file.directory);
+    if (id !== "managed" || !folder || relative === "收件箱") throw new Error("此目录不可删除");
+    const tree = entries.filter(file => insidePath(relative, file.path));
+    const key = crypto.randomUUID();
+    deleted.set(key, { tree, item: { id: key, name: folder.name, path: relative, removedAt: Date.now(), sizeBytes: tree.reduce((n,file) => n + file.sizeBytes, 0) } });
     previewEntries[id] = entries.filter((item) => !insidePath(relative, item.path));
+    return { id: key, trash: Array.from(deleted.values(), value => value.item) } as T;
   }
   if (action === "libraryDeleteEmpty") {
     if (entries.some((item) => item.path !== relative && insidePath(relative, item.path))) throw new Error("仅能删除空文件夹");
@@ -155,11 +182,11 @@ export async function cancelIOSReference(draft: IOSReferenceDraft) {
   await mobileCommand("libraryCancelReference", { sourceId: draft.referenceToken });
 }
 
-export async function importIOSFiles(target: string, skip = false) {
-  if (!isTauri()) return "浏览器演示不会读取或保存设备文件。";
+export async function importIOSFiles(target: string, skip = false): Promise<FileResults> {
+  if (!isTauri()) return {results:[{name:"浏览器演示不会读取或保存设备文件", skipped:true}]};
   const result = await mobileCommand<FileResults>("pickTree", { mode: "copy", target, skip });
   if (result.uri) await syncIOSLibrary(result.uri);
-  return result.results ? summarizeFiles(result) : "";
+  return result;
 }
 export async function removeIOSPreviewSource(id: string) {
   previewSources = previewSources.filter((source) => source.id !== id);

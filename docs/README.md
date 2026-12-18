@@ -39,7 +39,9 @@ Start here instead of relying on dated files discovered by search.
 
 [`archive/`](archive/README.md) contains dated audits, proposals, implementation notes, and superseded visual evidence. These files explain earlier decisions but are not current status or command authority.
 
-Latest dated review: [2026-10-14 ratings, scanning and startup review](archive/2026-10-14-ratings-scan-startup-review.md).
+Latest dated review: [2026-12-18 codebase and iOS file-management review](archive/2026-12-18-codebase-review.md).
+
+Review follow-up checklist and implemented iOS interface comparison: [2026-12-18 review follow-up](development/REVIEW_2026-12-18_FOLLOWUP.md).
 
 Latest iOS review: [2026-10-14 player fix and pending library design](archive/2026-10-14-ios-player-library-review.md).
 

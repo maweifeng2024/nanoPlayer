@@ -4,6 +4,10 @@ All notable changes will be documented here following Keep a Changelog. Versions
 
 ## [Unreleased]
 
+## [0.1.44] - 2026-12-18
+
+- iOS 资源库分为音乐来源与文件管理，新增应用内回收站、恢复位置选择和目录分页。优化长歌单曲目与候选查询。
+
 ## [0.1.43] - 2026-11-21
 
 - 修复 iPhone 播放队列下方黑色空白，队列填满播放器上方空间。

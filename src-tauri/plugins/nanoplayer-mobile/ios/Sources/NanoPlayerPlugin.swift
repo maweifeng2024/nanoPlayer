@@ -32,6 +32,7 @@ struct NativeArgs: Decodable {
   var indexAll: Bool?
   var skip: Bool?
   var confirmed: Bool?
+  var cursor: String?
 }
 
 /// Owns all audio and authorization outside the WebView lifecycle.
@@ -315,7 +316,7 @@ class NanoPlayerPlugin: Plugin, UIDocumentPickerDelegate {
           }
           invoke.resolve([:])
         case "background": invoke.resolve([:])
-        case "librarySources", "libraryBrowse", "libraryCreate", "libraryMove", "libraryRename", "libraryOpened", "librarySaveOpened",
+        case "librarySources", "libraryCancelBrowse", "libraryBrowse", "libraryCreate", "libraryMove", "libraryRename", "libraryOpened", "librarySaveOpened",
           "libraryCopy", "libraryEdit", "libraryIndex", "librarySelect", "libraryInitializeSelection", "libraryTrash", "libraryRestore", "libraryPurge", "libraryDiscardOpened", "libraryDeleteEmpty", "libraryPendingMoves", "libraryAckMoves", "libraryRebase":
           if ["libraryMove", "libraryRename", "libraryTrash", "libraryRestore", "libraryPurge"].contains(args.action) {
             guard wifi?.snapshot()["active"] as? Bool != true else { invoke.reject("请先停止 Wi-Fi 接收"); return }
@@ -430,7 +431,7 @@ class NanoPlayerPlugin: Plugin, UIDocumentPickerDelegate {
       return try library.managementSnapshot()
     case "libraryTrash": return try library.trashDirectory(args.relativePath ?? "")
     case "libraryRestore": return try library.restoreTrash(sourceId, target: args.target)
-    case "libraryPurge": try library.purgeTrash(sourceId); return [:]
+    case "libraryPurge": guard args.confirmed == true else { throw NSError(domain: "nanoPlayer", code: 1, userInfo: [NSLocalizedDescriptionKey: "请确认永久删除"]) }; try library.purgeTrash(sourceId); return [:]
     case "libraryOpened", "librarySaveOpened":
       let pending = library.support.appendingPathComponent("OpenRequests")
       let folders = (try? files.contentsOfDirectory(at: pending, includingPropertiesForKeys: nil)) ?? []
@@ -449,6 +450,7 @@ class NanoPlayerPlugin: Plugin, UIDocumentPickerDelegate {
       var result = try library.snapshot()
       let management = try library.managementSnapshot()
       for (key, value) in management { result[key] = value }
+      result["trash"] = library.trashItems()
       result["trashPaths"] = library.trashPaths()
       if var sources = result["sources"] as? [[String: Any]] {
         for i in sources.indices where sources[i]["kind"] as? String != "managed" {
@@ -457,7 +459,8 @@ class NanoPlayerPlugin: Plugin, UIDocumentPickerDelegate {
         result["sources"] = sources
       }
       return result
-    case "libraryBrowse": return try library.browse(sourceId, relative: args.relativePath ?? "", foldersOnly: args.kind == "folders")
+    case "libraryCancelBrowse": library.cancelBrowse(args.cursor ?? ""); return [:]
+    case "libraryBrowse": return try library.browse(sourceId, relative: args.relativePath ?? "", foldersOnly: args.kind == "folders" || args.kind == "foldersPage", cursor: args.cursor, paged: args.kind == "page" || args.kind == "foldersPage")
     case "libraryCreate":
       guard sourceId == "managed" else { throw NSError(domain: "nanoPlayer", code: 1, userInfo: [NSLocalizedDescriptionKey: "外部来源只读"]) }
       return try library.createFolder(parent: args.relativePath ?? "", name: args.name ?? "")

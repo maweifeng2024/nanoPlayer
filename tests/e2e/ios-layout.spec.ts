@@ -11,6 +11,7 @@ test.describe("iPhone", () => {
     await page.locator(".phone-library-tabs").getByRole("button", { name: "本地资料库" }).click();
     await expect(page.getByRole("button", { name: "添加 ＋" })).toBeVisible();
     await expect(page.getByRole("region", { name: "外部只读来源" })).toBeVisible();
+    await page.getByRole("button", {name:"文件管理"}).click();
     await page.getByRole("button", { name: "Wi-Fi 传输" }).click();
     const dialog = page.getByRole("dialog", { name: "Wi-Fi 传输" });
     await expect(dialog).toBeVisible();

@@ -60,6 +60,15 @@
 .ios-library-dialog label { display: block; }
 .ios-destination-list { display: grid; gap: var(--space-2); max-height: 35dvh; overflow-y: auto; margin-block: var(--space-3); }
 .ios-operation-result { overflow-wrap: anywhere; }
+.ios-library-switch { display:flex; gap:var(--space-2); margin-block:var(--space-4); padding:var(--space-1); background:var(--panel); border:1px solid var(--line); border-radius:var(--radius-md); }
+.ios-library-switch button { flex:1; min-height:var(--control-md); border:0; border-radius:var(--radius-sm); background:transparent; color:inherit; }
+.ios-library-switch button[aria-current="page"] { background:color-mix(in srgb,var(--accent) 14%,var(--panel)); color:var(--accent); font-weight:600; }
+.ios-trash-link, .ios-operation-result { width:100%; margin-block:var(--space-3); padding:var(--space-3); background:var(--panel); border-radius:var(--radius-md); }
+.ios-trash-item { flex-basis:100%; }
+.ios-trash { margin-block:var(--space-5); padding:var(--space-4); border:1px solid var(--line); border-radius:var(--radius-md); background:var(--panel); }
+.ios-trash-item { display:grid; flex:1 0 100%; min-width:0; gap:var(--space-2); overflow-wrap:anywhere; }
+.ios-trash-item small { color:var(--muted); }
+.ios-local-status { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); padding:var(--space-3); background:var(--panel); border-radius:var(--radius-sm); }
 .ios-pending-import { position: fixed; top: var(--space-3); left: var(--space-3); right: var(--space-3); z-index: 50; background: var(--panel); }
 .ios-library-browsing .ios-source-list { display: none; }
 @media (min-width: 1000px) {

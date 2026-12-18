@@ -211,7 +211,7 @@ git push origin main
 
 ### 本机 E2E 浏览器选择
 
-默认 `pnpm test:e2e` 使用 Playwright 配套 Chromium，首次运行需 `pnpm exec playwright install chromium`。本机已安装 Chrome 时，可使用 `NANOPLAYER_E2E_CHANNEL=chrome pnpm test:e2e`；同一变量也会由发布命令继承：`NANOPLAYER_E2E_CHANNEL=chrome pnpm release 0.1.31`（版本以本次准备版本为准）。这只选择浏览器，不跳过任何门禁，CI未设置变量时保持默认。Mac沙箱启动异常仍按回归清单先做最小预检。
+默认 `pnpm test:e2e` 使用 Playwright 配套 Chromium，执行用例前先启动预检，首次运行或升级后缺少默认无头浏览器时执行 `pnpm exec playwright install chromium --only-shell`。本机已安装 Chrome 时，可使用 `NANOPLAYER_E2E_CHANNEL=chrome pnpm test:e2e`；同一变量也会由发布命令继承：`NANOPLAYER_E2E_CHANNEL=chrome pnpm release 0.1.31`（版本以本次准备版本为准）。这只选择浏览器，不跳过任何门禁，CI未设置变量时保持默认。Mac沙箱启动异常仍按回归清单先做最小预检。
 
 ## 首页推荐服务（独立 Cloudflare Worker）
 

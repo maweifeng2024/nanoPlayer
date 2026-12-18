@@ -30,6 +30,8 @@ private struct TrashRecord: Codable {
   var stored: String
   var pending: Bool?
   var restoring: String?
+  var removedAt: Double?
+  var sizeBytes: Int?
 }
 private struct LibraryMove: Codable {
   var from: String
@@ -213,24 +215,58 @@ final class NativeLibrary {
     return ["managedUri": managed.path, "sources": rows]
   }
   func directorySummary(_ url: URL) throws -> [String: Int] {
-    var audio = 0, folders = 0
+    var audio = 0, folders = 0, bytes = 0
     if let iterator = fm.enumerator(at: url, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey], options: .skipsHiddenFiles) {
       for case let item as URL in iterator {
         let values = try item.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
         if values.isSymbolicLink == true { iterator.skipDescendants(); continue }
         if values.isDirectory == true { folders += 1 }
-        else if Self.audio(item) { audio += 1 }
+        else { bytes += try item.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0; if Self.audio(item) { audio += 1 } }
       }
     }
-    return ["audioCount": audio, "directoryCount": folders]
+    return ["audioCount": audio, "directoryCount": folders, "sizeBytes": bytes]
   }
-  func browse(_ id: String, relative: String, foldersOnly: Bool = false) throws -> [String: Any] {
+  private final class Listing {
+    let url: URL
+    let folders: Bool
+    let iterator: FileManager.DirectoryEnumerator
+    var error: Error?
+    var isFinished = false
+    init(url: URL, folders: Bool, iterator: FileManager.DirectoryEnumerator) {
+      self.url = url; self.folders = folders; self.iterator = iterator
+    }
+  }
+  private var listings: [String: Listing] = [:]
+  func cancelBrowse(_ key: String) { listings[key] = nil }
+
+  func browse(_ id: String, relative: String, foldersOnly: Bool = false, cursor: String? = nil, paged: Bool = false) throws -> [String: Any] {
     let source = try source(id)
     let url = try path(sourceId: id, relative: relative)
-    let children = try fm.contentsOfDirectory(at: url,
-      includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey, .ubiquitousItemDownloadingStatusKey], options: .skipsHiddenFiles)
+    let key = cursor ?? UUID().uuidString
+    let listing: Listing
+    if cursor != nil {
+      guard let saved = listings.removeValue(forKey: key), saved.url == url, saved.folders == foldersOnly else { throw failure("目录已变化，请刷新") }
+      listing = saved
+    } else {
+      guard let iterator = fm.enumerator(at: url, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey, .ubiquitousItemDownloadingStatusKey], options: [.skipsHiddenFiles, .skipsSubdirectoryDescendants], errorHandler: { [weak self] _, error in
+        self?.listings[key]?.error = error
+        return false
+      }) else { throw failure("无法打开目录") }
+      listing = Listing(url: url, folders: foldersOnly, iterator: iterator)
+    }
+    if listings.count >= 8 { listings.removeAll() }
+    listings[key] = listing
+    var keep = false
+    defer { if !keep { listings[key] = nil } }
     var entries: [[String: Any]] = []
-    for child in children {
+    var inspected = 0
+    while !paged || (entries.count < 100 && inspected < 500) {
+      guard let child = listing.iterator.nextObject() as? URL else {
+        if let error = listing.error { throw error }
+        listing.isFinished = true
+        break
+      }
+      inspected += 1
       let values = try child.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey, .ubiquitousItemDownloadingStatusKey])
       guard values.isSymbolicLink != true, values.isDirectory == true || (!foldersOnly && Self.audio(child)) else { continue }
       let path = relative.isEmpty ? child.lastPathComponent : relative + "/" + child.lastPathComponent
@@ -238,7 +274,7 @@ final class NativeLibrary {
         "sizeBytes": values.fileSize ?? 0, "indexed": Self.indexed(path, paths: source.indexPaths),
         "partial": source.indexPaths?.contains(where: { $0.hasPrefix(path + "/") }) == true && !Self.indexed(path, paths: source.indexPaths),
         "needsDownload": values.ubiquitousItemDownloadingStatus == .notDownloaded]
-      if source.kind == "managed", values.isDirectory == true, !foldersOnly {
+      if !paged && source.kind == "managed", values.isDirectory == true, !foldersOnly {
         for (key, value) in try directorySummary(child) { row[key] = value }
       }
       entries.append(row)
@@ -246,6 +282,10 @@ final class NativeLibrary {
     entries.sort {
       if ($0["directory"] as! Bool) != ($1["directory"] as! Bool) { return $0["directory"] as! Bool }
       return ($0["name"] as! String).localizedStandardCompare($1["name"] as! String) == .orderedAscending
+    }
+    if paged && !listing.isFinished && (entries.count == 100 || inspected == 500) {
+      keep = true
+      return ["entries": entries, "cursor": key]
     }
     return ["entries": entries]
   }
@@ -486,6 +526,14 @@ final class NativeLibrary {
     result["trash"] = trash.map { ["id": $0.id, "name": URL(fileURLWithPath: $0.path).lastPathComponent] }
     return result
   }
+  func trashItems() -> [[String: Any]] {
+    trash.reversed().map { item in
+      var row: [String: Any] = ["id": item.id, "path": item.path, "name": URL(fileURLWithPath: item.path).lastPathComponent, "pending": item.pending == true || item.restoring != nil]
+      row["removedAt"] = item.removedAt
+      row["sizeBytes"] = item.sizeBytes
+      return row
+    }
+  }
   func trashDirectory(_ relative: String) throws -> [String: Any] {
     try ensureSettled()
     guard moves.isEmpty else { throw failure("路径同步中，请稍后重试") }
@@ -495,7 +543,7 @@ final class NativeLibrary {
     try fm.createDirectory(at: container, withIntermediateDirectories: true)
     let to = container.appendingPathComponent(id)
     // Store intent before moving. Startup/list recovery recognizes either side.
-    trash.append(TrashRecord(id: id, path: relative, stored: id, pending: true)); try saveManagement()
+    trash.append(TrashRecord(id: id, path: relative, stored: id, pending: true, removedAt: Date().timeIntervalSince1970 * 1000, sizeBytes: try directorySummary(from)["sizeBytes"])); try saveManagement()
     do { try fm.moveItem(at: from, to: to) }
     catch { trash.removeAll { $0.id == id }; try saveManagement(); throw error }
     return ["uri": managed.path, "mappings": try pendingMoves()]

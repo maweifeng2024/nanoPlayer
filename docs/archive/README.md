@@ -13,3 +13,5 @@ When archiving a document, first carry any still-valid rule into a current docum
 - [2026-10-15 iOS library implementation](2026-10-15-ios-library-implementation.md): approved library, managed file operations, local packages and provider/device acceptance boundaries.
 
 - [2026-10-16 iOS library redesign and validation](2026-10-16-ios-library-redesign.md).
+
+- [2026-12-18 codebase and iOS file-management review](2026-12-18-codebase-review.md): whole-repository review, iOS file-management recommendations, desktop UI observations, and validation boundaries.

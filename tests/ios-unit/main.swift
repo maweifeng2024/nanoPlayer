@@ -138,6 +138,9 @@ let restarted = try NativeLibrary(managed: music, support: support)
 expect(try restarted.pendingMoves() == trashMappings, "Interrupted trash DB sync is recoverable")
 try restarted.acknowledgeMoves()
 let trashRows = try restarted.browserList(rootId)["trash"] as! [[String: Any]]
+expect(restarted.trashItems().first?["path"] as? String == "演唱会", "original location")
+expect(restarted.trashItems().first?["removedAt"] as? Double != nil, "trash date")
+expect(restarted.trashItems().first?["sizeBytes"] as? Int != nil, "trash size")
 let trashId = trashRows[0]["id"] as! String
 _ = try restarted.restoreTrash(trashId)
 expect(try Data(contentsOf: music.appendingPathComponent("演唱会/原曲.wav")) == bytes, "Trash restore preserves every byte")
@@ -145,6 +148,23 @@ expect(try restarted.pendingMoves().values.contains(music.appendingPathComponent
 try restarted.acknowledgeMoves()
 expect(try restarted.directoryID("演唱会") == concertId, "Restored first-level directory retains UUID and selection")
 rejects("System inbox cannot be deleted") { _ = try restarted.trashDirectory("收件箱") }
+_ = try restarted.createFolder(parent: "", name: "归档")
+try bytes.write(to: music.appendingPathComponent("归档/sample.wav"))
+_ = try restarted.trashDirectory("归档")
+try restarted.acknowledgeMoves()
+let archiveID = restarted.trashItems()[0]["id"] as! String
+expect(restarted.trashItems()[0]["sizeBytes"] as? Int == bytes.count, "record tree size")
+_ = try restarted.createFolder(parent: "", name: "归档")
+_ = try restarted.restoreTrash(archiveID, target: "")
+try restarted.acknowledgeMoves()
+expect(try Data(contentsOf: music.appendingPathComponent("归档（2）/sample.wav")) == bytes, "restore preserves both names and bytes")
+_ = try restarted.trashDirectory("归档")
+try restarted.acknowledgeMoves()
+let purgeID = restarted.trashItems()[0]["id"] as! String
+rejects("purge only accepts a trash record") { try restarted.purgeTrash("../Music") }
+try restarted.purgeTrash(purgeID)
+expect(restarted.trashItems().isEmpty, "purge removes the chosen record")
+expect(try Data(contentsOf: music.appendingPathComponent("归档（2）/sample.wav")) == bytes, "purge leaves restored audio unchanged")
 let referenceTree = try NativeLibrary.digest(external)
 let ownTree = try NativeLibrary.digest(music.appendingPathComponent("收件箱"))
 _ = try restarted.register(external, kind: "files", label: "", location: "")
@@ -165,3 +185,24 @@ expect(LibraryQueueSelection(queue: nativeQueue, order: ["1", "2", "3"], current
 try Data("{\"schemaVersion\":99,\"sources\":[]}".utf8).write(to: support.appendingPathComponent("library-sources.json"))
 rejects("Reject future catalog schema without silently resetting") { _ = try NativeLibrary(managed: music, support: support) }
 print("Native library rules and byte preservation: \(checks) total checks passed.")
+
+let pages = music.appendingPathComponent("pages")
+try fm.createDirectory(at: pages, withIntermediateDirectories: true)
+for i in 0..<1000 { try bytes.write(to: pages.appendingPathComponent("sample-\(i).wav")) }
+let start = Date()
+var page = try restarted.browse("managed", relative: "pages", paged: true)
+print("1000 files first page ms", Date().timeIntervalSince(start)*1000)
+var names = Set<String>()
+repeat {
+  let rows = page["entries"] as! [[String: Any]]
+  expect(rows.count <= 100, "bounded bridge payload")
+  for row in rows { names.insert(row["name"] as! String) }
+  guard let cursor = page["cursor"] as? String else { break }
+  page = try restarted.browse("managed", relative: "pages", cursor: cursor, paged: true)
+} while true
+expect(names.count == 1000, "all files returned")
+let token = try restarted.browse("managed", relative: "pages", paged: true)["cursor"] as! String
+restarted.cancelBrowse(token)
+rejects("cancelled listing") { _ = try restarted.browse("managed", relative: "pages", cursor: token, paged: true) }
+for i in 0..<1000 { expect(try Data(contentsOf: pages.appendingPathComponent("sample-\(i).wav")) == bytes, "unchanged audio") }
+print("including pagination:", checks)

@@ -1,5 +1,15 @@
 # 开发任务记录
 
+## 2026-12-18 14:35（Asia/Shanghai，UTC+08:00）— Review 后续代码修复与 iOS 文件管理方案
+
+- 依据 [2026-12-18 代码审查](archive/2026-12-18-codebase-review.md) 建立 [逐项实施清单](development/REVIEW_2026-12-18_FOLLOWUP.md)。歌单详情由曲目 ID 建立 Map，并以 Set 过滤候选曲目；新增 1,000 首歌单 E2E 用例。
+- 核对在线推荐默认开关后发现既有验收明确选择默认开启且持久化显式关闭。本轮保留该行为，没有把审查建议自行当成已确认的产品策略。
+- 生成 iOS 文件管理前后对比图 `artifacts/review-2026-12-18/ios-library-comparison.svg`。拟拆分音乐来源和文件管理，并将回收站作为稳定入口。页面/原生界面实现等待用户确认。
+- 更新 iOS 状态页，区分当前源码版本 0.1.43 与最近一组有版本和设备证据的旧验证 0.1.30/build 12。
+- 验证：针对性 Vitest 17 文件、80 项通过；`pnpm build` 通过；`git diff --check` 通过。浏览器预检因缺少 Playwright Chromium Headless Shell 失败，按项目规则停止 E2E，新增长歌单 E2E 未执行。iOS 模拟器/设备未测试。
+- 保留既有未提交的 `docs/DEVELOPMENT_LOG.md`、`docs/README.md`、`docs/archive/README.md` 修改和新审查报告，未覆盖或重置。
+- 本轮未更改原生 iOS 页面、数据库结构或版本；无 APK/IPA 构建。待用户确认界面稿后推进 UI 设计实现，E2E 环境可用后复跑新增用例。
+
 ## 2026-11-09 15:48（Asia/Shanghai，UTC+08:00）— 本地构建、首页与播放推荐可行性
 
 - 已完成静态核对：桌面发布入口关联 GitHub 工作流；Android/iOS 已有本地构建入口。拟新增不触发远端的 macOS 构建路径，暂停 Windows，区分构建、签名与发布。
@@ -195,3 +205,28 @@
 - 完整重启命令返回 Locked，未验证新标题和曲目实际生效。保持手机解锁后复测并再次回读缓存，首页曲目随播放记录变化的真机验证仍待执行。无代码、配置或构建变化。
 
 - 同日 09:23 AEDT 解锁后完成真机重启。重启后 SQLite quick_check 通过，生效标题变为「华语旧时光」，生效曲目 12 个 ID 及顺序与重启前待采用结果完全一致，pending 已清除，生成时间仍为 11 月 30 日 16:39:38。完成缓存采用验证，未目视检查首页或播放队列。
+
+## 2026-12-18 13:45（Asia/Shanghai，UTC+08:00）— 整体代码库与 iOS 文件管理审查
+
+- **完成审查。** 按功能、复杂度、状态边界、用户操作路径和测试覆盖抽查共享 React/TypeScript、Rust scanner/database/audio/lyrics、iOS Swift/界面、Android 原生桥接、推荐功能和 iOS 状态文档。详细证据、优先级和建议见 [整体代码审查报告](archive/2026-12-18-codebase-review.md)。除 iOS 信息架构和大目录分页外，主要待量测项包括扫描指纹在同尺寸/保留时间戳改写时的失效、全库扫描累计封面/歌词内存、快照随曲目传输歌词正文、歌单两处 O(P×T) 查询、播放检查反复汇总历史会话、在线推荐开关缺省开启。后四项为代码复杂度/默认行为发现，长历史、大歌单和大资料库压测尚未执行。
+- **通过。** `pnpm ios:test:unit`，原生状态/上传规则 20 项及文件管理/字节保持 75 项；`node --test scripts/ios/project-settings.test.mjs scripts/ios/release-options.test.mjs`，4 项；`cargo test --manifest-path src-tauri/Cargo.toml`，26 项通过、2 项忽略；10,000 首 FTS 基准、`cargo fmt --check --manifest-path src-tauri/Cargo.toml` 和 `cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings` 均通过。
+- **受阻/未执行。** Vitest 首次执行因 `~/Library/pnpm` 写权限失败；审批拒绝沙箱外重跑。Playwright Chromium 预检因缺少 Headless Shell 停止，未执行浏览器自动化回归。`xcrun simctl list devices available` 因 CoreSimulatorService 连接失败，未取得模拟器截图或设备交互证据。当时界面结论主要来自源代码与历史设计文档，iOS 原生视觉仍未验证。
+- **状态。** 未改动产品代码、版本或发布配置。Cargo 测试首次编译了本地测试目标；没有客户端构建或安装包。未提交、推送、触发 CI 或发布。后续若用户确认优化方向，先制作用于评估的 iPhone/iPad 可视化稿，再按确认方案建立对应测试清单并实现。
+
+
+## 2026-12-18 14:22（Asia/Shanghai，UTC+08:00）— 界面与交互审查补充
+
+- 在本地桌面演示应用检查歌曲列表截图及歌曲/设置页无障碍树。确认歌曲页有批量选择、文件夹筛选、排序、逐曲评分和固定底部播放器；设置分组及联网数据说明可在无障碍树中读取。截图只有 8 首演示曲目和单一桌面窗口尺寸，不能作为窄屏或大库性能验收。
+- 更新 [整体代码审查报告](archive/2026-12-18-codebase-review.md)，补充桌面列表密度/响应布局建议及 iOS 资源库的信息架构、分页加载、回收站、错误/结果反馈问题。此前报告已存在，本次修订澄清审查基线工作区状态，未更改产品代码、版本或测试清单。
+- 本次未执行浏览器 E2E、iOS 模拟器或真机测试。设备无障碍、窄屏/横屏和真实 Files 授权仍待专项验收；没有产品行为变更或发布动作。
+
+## 2026-12-18 15:10（Asia/Shanghai，UTC+08:00）— 确认稿实施 0.1.44
+
+- 接续 14:35。[实施清单与回归](development/REVIEW_2026-12-18_FOLLOWUP.md)。IOSLibraryPage、IOSLibraryDialogs、iosLibrary、useIOSDirectory、iosLibrary.css 与 Swift NativeLibrary、NanoPlayerPlugin 接入来源/文件分区、目标选择、局部状态、分页取消、回收站和确认删除。外部只读，内部仅管理自有目录。同步 iOS 状态、设计、架构、版本及变更说明。已核对 AGENTS.md，长期权限不变。
+- 通过共享检查、Rust、官网构建、Swift 1096 项、两台模拟器文件导航专项、版本与 diff 检查。证据 artifacts/review-2026-12-18/。浏览器非截图 122 通过、1 跳过，套件退出超时。截图 5/6，360px 首页差异在原提交同样复现。后续处理测试退出与旧基线，真机、Files 与无障碍仍待验收。临时 pnpm 设置已还原。
+- artifacts/ios/v0.1.44-b26/simulator-debug/：arm64 模拟器 Debug，副本 ad hoc 签名及严格验证、ZIP 通过，SHA-256 d8bb325c34914226b2238f5960b9897cd86ac636b9ee3d7e4baa334299951936。
+- artifacts/android/v0.1.44-b1045/debug/：arm64-v8a APK，Android Debug v2 签名、ZIP、SHA 校验通过，SHA-256 ad8e035e1e0b5148fabb3427553e16a91661107e47212bc7bd5cb035024547b2。未安装真机，未提交、推送、触发 CI、部署或发布。发布门禁通过后由用户在 main 执行 pnpm release 0.1.44。
+
+### 2026-12-18 15:24 +08:00 · 0.1.44 发布前 E2E 修复
+
+对应 development/REVIEW_2026-12-18_FOLLOWUP.md E44-1～3。原失败清单见 artifacts/review-2026-12-18/failed-run.json。缺少 Chromium 1187，官方安装器解压停滞，系统解压并逐文件比对通过，结束停滞进程并补齐完成标记。codex-pw-check chromium 通过。scripts/test-e2e.mjs 增加启动预检并关闭测试服务热更新和文件监听，空缓存验证安装提示通过，更新 development/COMMANDS.md。pnpm test:e2e 退出 0，128 通过，缺 VITE_RECOMMENDATIONS_URL 跳过后台推理 1 项，六张视觉基线全部通过，未改截图和阈值。pnpm check、发布脚本 19 项、版本及差异检查通过，见 artifacts/review-2026-12-18/e44.log 和 e44-check.log。仅调整测试工具和文档，移动包沿用。未提交、推送、运行远端 CI 或发布，本地无 v0.1.44 标签，由用户在 main 重跑 pnpm release 0.1.44。

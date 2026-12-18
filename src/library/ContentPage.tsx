@@ -880,8 +880,10 @@ function PlaylistPage() {
         .catch(() => undefined);
   }, [playlist?.id]);
   if (!playlist) return <NoResults />;
+  const tracksById = new Map(tracks.map((track) => [track.id, track]));
+  const playlistTrackIds = new Set(playlist.trackIds);
   const items = playlist.trackIds
-    .map((id) => tracks.find((track) => track.id === id))
+    .map((id) => tracksById.get(id))
     .filter(Boolean) as Track[];
   const playableItems = items.filter((track) =>
     trackIsSelected(track, { roots, selectedRootIds, libraryScopes }),
@@ -910,7 +912,7 @@ function PlaylistPage() {
   const available = tracks.filter(
     (track) =>
       trackIsSelected(track, { roots, selectedRootIds, libraryScopes }) &&
-      !playlist.trackIds.includes(track.id) &&
+      !playlistTrackIds.has(track.id) &&
       (!query ||
         [track.title, track.artist, track.album].some((value) =>
           value.toLocaleLowerCase().includes(query.toLocaleLowerCase()),

@@ -1,7 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowLeft, Folder, X } from "lucide-react";
 import { useModalBehavior } from "../useModalBehavior";
-import { insidePath, iosLibraryCommand, parentPath, type IOSEntry } from "./iosLibrary";
+import { insidePath, iosLibraryCommand, parentPath } from "./iosLibrary";
+
+import { useIOSDirectory } from "./useIOSDirectory";
 
 export function IOSLibraryDialog({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
   const ref = useModalBehavior(true, onClose);
@@ -13,24 +15,21 @@ export function IOSLibraryDialog({ title, children, onClose }: { title: string; 
   </div>;
 }
 
-export function IOSFolderPicker({ initial = "收件箱", exclude = [], onChoose, onClose }: {
-  initial?: string; exclude?: string[]; onChoose: (target: string, skip: boolean) => void; onClose: () => void;
+export function IOSFolderPicker({ initial = "收件箱", exclude = [], detail, busy, failure, restoring, onChoose, onClose }: {
+  busy?: boolean; failure?: string; detail?: string; restoring?: boolean; initial?: string; exclude?: string[]; onChoose: (target: string, skip: boolean) => void; onClose: () => void;
 }) {
   const [path, setPath] = useState(initial);
-  const [entries, setEntries] = useState<IOSEntry[]>([]);
+
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [skip, setSkip] = useState(false);
   const [revision, setRevision] = useState(0);
-  useEffect(() => {
-    let active = true;
-    void iosLibraryCommand<{ entries: IOSEntry[] }>("libraryBrowse", { relativePath: path, kind: "folders" })
-      .then((result) => { if (active) { setEntries(result.entries); setError(""); } })
-      .catch((cause) => { if (active) setError(String(cause)); });
-    return () => { active = false; };
-  }, [path, revision]);
+  const directory = useIOSDirectory("managed", path, revision, true);
+  const entries = directory.entries;
   const invalid = exclude.some((item) => insidePath(item, path));
-  return <IOSLibraryDialog title="选择 nanoPlayer 目标文件夹" onClose={onClose}>
+  return <IOSLibraryDialog title={restoring ? "选择恢复位置" : "选择 nanoPlayer 目标文件夹"} onClose={onClose}>
+    {failure && <p role="alert">{failure}</p>}
+    {detail && <p className="ios-path">{detail}</p>}
     <p className="ios-path">nanoPlayer / {path || "根目录"}</p>
     {path && <button className="text-button" onClick={() => setPath(parentPath(path))}><ArrowLeft size={16} />上一级</button>}
     <div className="ios-destination-list">
@@ -38,20 +37,23 @@ export function IOSFolderPicker({ initial = "收件箱", exclude = [], onChoose,
         disabled={exclude.some((item) => insidePath(item, entry.path))} onClick={() => setPath(entry.path)}>
         <Folder size={18} />{entry.name}
       </button>)}
-      {!entries.length && <p>此文件夹下没有子文件夹</p>}
+      {directory.loading && <button onClick={directory.cancel}>加载目录中 · 取消</button>}
+      {directory.error && <button onClick={directory.retry}>{directory.error} · 重试</button>}
+      {directory.more && !directory.loading && <button onClick={directory.next}>显示更多</button>}
+      {!directory.more && !directory.loading && !directory.error && !entries.length && <p>此文件夹下没有子文件夹</p>}
     </div>
-    <form className="ios-inline-form" onSubmit={(event) => {
+    {!restoring && <form className="ios-inline-form" onSubmit={(event) => {
       event.preventDefault();
       void iosLibraryCommand("libraryCreate", { relativePath: path, name }).then(() => { setName(""); setRevision((value) => value + 1); }).catch((cause) => setError(String(cause)));
     }}>
       <label>新文件夹名称<input value={name} onChange={(event) => setName(event.target.value)} /></label>
       <button className="secondary-button" disabled={!name.trim()}>新建文件夹</button>
-    </form>
-    <label>遇到同名项目<select value={skip ? "skip" : "both"} onChange={(event) => setSkip(event.target.value === "skip")}>
+    </form>}
+    {restoring ? <p>同名时保留两份，自动添加序号。</p> : <label>遇到同名项目<select value={skip ? "skip" : "both"} onChange={(event) => setSkip(event.target.value === "skip")}>
       <option value="both">保留两份（自动添加序号）</option><option value="skip">跳过同名项目</option>
-    </select></label>
+    </select></label>}
     {error && <p role="alert">{error}</p>}
-    <button className="primary-button" disabled={!!error || invalid} onClick={() => onChoose(path, skip)}>选择此文件夹</button>
+    <button className="primary-button" disabled={busy || directory.loading || !!directory.error || invalid} onClick={() => onChoose(path, skip)}>{restoring ? "恢复到此文件夹" : "选择此文件夹"}</button>
   </IOSLibraryDialog>;
 }
 
